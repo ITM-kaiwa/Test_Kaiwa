@@ -624,6 +624,14 @@
         }
 
         let stopRecordingResolver = null;
+        let hasDownloadedRecording = false;
+
+        const downloadRecordLinkEl = document.getElementById("downloadRecordLink");
+        if (downloadRecordLinkEl) {
+            downloadRecordLinkEl.addEventListener("click", () => {
+                hasDownloadedRecording = true;
+            });
+        }
 
         async function resetTopic() {
             if (isShuffling) return;
@@ -638,7 +646,7 @@
             const playbackArea = document.getElementById("recordingPlaybackArea");
             const downloadLink = document.getElementById("downloadRecordLink");
             const player = document.getElementById("recordedAudioPlayer");
-            if (playbackArea && playbackArea.style.display !== "none" && downloadLink && downloadLink.getAttribute("href")) {
+            if (!hasDownloadedRecording && playbackArea && playbackArea.style.display !== "none" && downloadLink && downloadLink.getAttribute("href")) {
                 if (confirm("録音したファイルを保存しますか？")) {
                     downloadLink.click();
                 }
@@ -668,6 +676,7 @@
             if (playbackArea) {
                 playbackArea.style.display = "none";
             }
+            hasDownloadedRecording = false;
         }
 
         function startTimer(seconds, autoRecord = (seconds === 120)) {
@@ -727,6 +736,7 @@
 
                         player.src = audioUrl;
                         downloadLink.href = audioUrl;
+                        hasDownloadedRecording = false;
                         playbackArea.style.display = "block";
 
                         stream.getTracks().forEach(track => track.stop());
