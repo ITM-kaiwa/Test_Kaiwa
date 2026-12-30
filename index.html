@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>会話スピーチ生成ツールVer2.7a</title>
+    <title>会話スピーチ生成ツールVer2.7b</title>
     <style>
         * {
             margin: 0;
@@ -672,6 +672,9 @@
 
         function startTimer(seconds, autoRecord = (seconds === 120)) {
             clearInterval(timerInterval);
+            if (autoRecord && !isRecording) {
+                toggleRecording();
+            }
             const display = document.getElementById('timerDisplay');
             const sound = document.getElementById('alertSound');
             
@@ -694,9 +697,6 @@
                     if (sound) {
                         sound.currentTime = 0;
                         sound.play().catch(e => console.warn("音声再生エラー:", e));
-                    }
-                    if (autoRecord && !isRecording) {
-                        toggleRecording();
                     }
                     setTimeout(() => {
                         alert("時間です！");
