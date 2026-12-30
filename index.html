@@ -582,8 +582,13 @@
                     currentDelay = 50 + Math.pow(progress, 2.5) * 350;
                     setTimeout(shuffleStep, currentDelay);
                 } else {
-                    const finalIdx = Math.floor(Math.random() * topicList.length);
-                    const finalTopic = topicList[finalIdx];
+                    // 1回目〜3回目で同じカードが重複しないように未出題のカードから選出する
+                    const availableTopics = topicList.filter(
+                        t => !historyTopics.some(h => h === t || (h.vn === t.vn && h.jp === t.jp))
+                    );
+                    const candidatePool = availableTopics.length > 0 ? availableTopics : topicList;
+                    const finalIdx = Math.floor(Math.random() * candidatePool.length);
+                    const finalTopic = candidatePool[finalIdx];
                     display.innerHTML = `<strong>Tiếng việt:</strong> ${finalTopic.vn}<br><strong>Tiếng nhật:</strong> ${finalTopic.jp}`;
                     display.classList.remove("shuffling");
                     display.classList.add("settled");
