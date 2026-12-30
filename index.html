@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>会話スピーチ生成ツールVer2.6b</title>
+    <title>会話スピーチ生成ツールVer2.7a</title>
     <style>
         * {
             margin: 0;
@@ -623,8 +623,27 @@
             }
         }
 
-        function resetTopic() {
+        let stopRecordingResolver = null;
+
+        async function resetTopic() {
             if (isShuffling) return;
+
+            if (isRecording) {
+                await new Promise(resolve => {
+                    stopRecordingResolver = resolve;
+                    toggleRecording();
+                });
+            }
+
+            const playbackArea = document.getElementById("recordingPlaybackArea");
+            const downloadLink = document.getElementById("downloadRecordLink");
+            const player = document.getElementById("recordedAudioPlayer");
+            if (playbackArea && playbackArea.style.display !== "none" && downloadLink && downloadLink.getAttribute("href")) {
+                if (confirm("録音したファイルを保存しますか？")) {
+                    downloadLink.click();
+                }
+            }
+
             document.getElementById("topicDisplay").innerHTML = "";
             document.getElementById("topicDisplay").classList.remove("shuffling", "settled");
             clearInterval(timerInterval);
@@ -639,13 +658,19 @@
                 shuffleBtn.disabled = false;
             }
 
-            if (isRecording) {
-                toggleRecording();
+            if (player) {
+                player.pause();
+                player.removeAttribute("src");
             }
-            document.getElementById("recordingPlaybackArea").style.display = "none";
+            if (downloadLink) {
+                downloadLink.removeAttribute("href");
+            }
+            if (playbackArea) {
+                playbackArea.style.display = "none";
+            }
         }
 
-        function startTimer(seconds) {
+        function startTimer(seconds, autoRecord = (seconds === 120)) {
             clearInterval(timerInterval);
             const display = document.getElementById('timerDisplay');
             const sound = document.getElementById('alertSound');
@@ -669,6 +694,9 @@
                     if (sound) {
                         sound.currentTime = 0;
                         sound.play().catch(e => console.warn("音声再生エラー:", e));
+                    }
+                    if (autoRecord && !isRecording) {
+                        toggleRecording();
                     }
                     setTimeout(() => {
                         alert("時間です！");
@@ -702,6 +730,11 @@
                         playbackArea.style.display = "block";
 
                         stream.getTracks().forEach(track => track.stop());
+
+                        if (stopRecordingResolver) {
+                            stopRecordingResolver();
+                            stopRecordingResolver = null;
+                        }
                     };
 
                     mediaRecorder.start();
@@ -724,6 +757,9 @@
             } else {
                 if (mediaRecorder && mediaRecorder.state !== "inactive") {
                     mediaRecorder.stop();
+                } else if (stopRecordingResolver) {
+                    stopRecordingResolver();
+                    stopRecordingResolver = null;
                 }
                 isRecording = false;
                 clearInterval(recordTimerInterval);
